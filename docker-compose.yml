@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  dev-environment:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: playstation-hotel-wifi:latest
+    container_name: ps-hotel-wifi-dev
+    
+    # Enable interactive terminal
+    stdin_open: true
+    tty: true
+    
+    # Network configuration - use host networking for WiFi access
+    network_mode: host
+    
+    # Privileged mode for network operations (be careful with this)
+    privileged: true
+    
+    # Volume mounts
+    volumes:
+      # Mount the project directory
+      - .:/app
+      # Mount a persistent data directory
+      - ./data:/app/data
+      # Mount host's /tmp for temporary files
+      - /tmp:/tmp
+    
+    # Environment variables
+    environment:
+      - TERM=xterm-256color
+      - DEBIAN_FRONTEND=noninteractive
+    
+    # Working directory
+    working_dir: /app
+    
+    # Keep container running
+    command: tail -f /dev/null
+
+  # Optional: A separate container for testing in isolation
+  test-environment:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: playstation-hotel-wifi:latest
+    container_name: ps-hotel-wifi-test
+    
+    stdin_open: true
+    tty: true
+    
+    # Use bridge networking for isolated testing
+    networks:
+      - test-network
+    
+    volumes:
+      - .:/app
+      - ./test-data:/app/data
+    
+    environment:
+      - TERM=xterm-256color
+      - DEBIAN_FRONTEND=noninteractive
+    
+    working_dir: /app
+    command: tail -f /dev/null
+    
+    # Only start when explicitly requested
+    profiles:
+      - test
+
+networks:
+  test-network:
+    driver: bridge
